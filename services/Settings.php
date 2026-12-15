@@ -16,6 +16,45 @@
 class Comingsoon_Service_Settings extends Tiger_Service_Service
 {
     /**
+     * Is the holding page up, and how is it set? The read an agent needs before it builds anything, so
+     * it doesn't have to fetch the site signed-out and recognise the holding page's markup (TIGER-578).
+     *
+     * `showing` is what a visitor gets right now: switched on AND no home page published yet. `active` is
+     * the switch alone. Once a home page is set, the holding page stands down even while `active` is true.
+     * Read in the caller's org lane (where Save and the toggle write), else the site's.
+     *
+     * @param  array $params (none)
+     * @apiRequest none
+     * @return void
+     */
+    public function get(array $params): void
+    {
+        if (!$this->_isAllowed('get')) { $this->_error('core.api.error.not_allowed'); return; }
+
+        $org = Comingsoon_Content::adminOrgId() ?: Comingsoon_Content::siteOrgId();
+        $this->_success(self::state($org !== '' ? $org : null));
+    }
+
+    /**
+     * The holding page's state for an org — shared by get() and the site overview.
+     *
+     * @param  string|null $orgId
+     * @return array{showing: bool, active: bool, live_site_ready: bool, skin: string, heading: string, tagline: string, background: string}
+     */
+    public static function state(?string $orgId = null): array
+    {
+        return [
+            'showing'         => Comingsoon_Content::showing($orgId),
+            'active'          => Comingsoon_Content::isActive($orgId),
+            'live_site_ready' => Comingsoon_Content::liveSiteReady($orgId),
+            'skin'            => Comingsoon_Content::skin($orgId),
+            'heading'         => Comingsoon_Content::heading($orgId),
+            'tagline'         => Comingsoon_Content::tagline($orgId),
+            'background'      => Comingsoon_Content::backgroundId($orgId),
+        ];
+    }
+
+    /**
      * Save the holding page's look and message for the caller's org.
      *
      * @param  array $params {skin?, heading?, tagline?, background?}

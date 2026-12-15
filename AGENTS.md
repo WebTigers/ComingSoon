@@ -46,6 +46,11 @@ steps aside the moment a real site publishes. Not a theme, not a site builder.
   `setActive`), each validating a `Tiger_Form` (`Comingsoon_Form_Settings` / `_Active`) that shares one
   CSRF salt (`Comingsoon_Form_Write`), so the screen's single rendered `_csrf` serves both (TIGER-538).**
   Never add a write to the controller — the old `apiAction` took writes on an X-Requested-With header alone.
+- **Reads for agents (TIGER-578).** `comingsoon/settings/get` (admin, read-only) returns `showing` (what a
+  visitor sees right now: switched on AND no home page yet), `active` (the switch alone), `live_site_ready`,
+  and the skin/heading/tagline/background. The Bootstrap also registers a `holding_page` section with core's
+  `Tiger_Overview`, so `system/overview/get` reports it (site lane). Guarded by `class_exists` — older core
+  just has no overview. Never make an agent fetch the site signed-out to find out.
 - **Skins auto-discover** from `configs/skins/*.php` (must have a matching `assets/skins/<name>.css`).
   Adding a skin = adding those two files.
 
