@@ -28,6 +28,20 @@ class Comingsoon_Bootstrap extends Zend_Application_Module_Bootstrap
         $front->registerPlugin(new Comingsoon_Plugin_Notice());
     }
 
+    /**
+     * The `holding_page` section of the site overview (`system/overview/get`, TIGER-578): what a visitor
+     * sees right now, so an agent knows before it builds anything. Read in the site's lane — the overview
+     * is about the public face. Core older than the overview has no registry; nothing to do then.
+     */
+    protected function _initComingSoonOverview()
+    {
+        if (!class_exists('Tiger_Overview')) { return; }
+        Tiger_Overview::register('holding_page', static function () {
+            $org = Comingsoon_Content::siteOrgId();
+            return Comingsoon_Service_Settings::state($org !== '' ? $org : null);
+        });
+    }
+
     /** A sidebar entry (admin+, ACL-filtered) for the skin picker + status. */
     protected function _initComingSoonNav()
     {

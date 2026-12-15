@@ -145,6 +145,32 @@ final class SettingsServiceTest extends IntegrationTestCase
         $this->assertSame([], array_values(array_filter($this->configRows(), static fn ($r) => strpos($r, 'comingsoon.') !== false)));
     }
 
+    public function testGetReportsTheHoldingPageWithoutAToken(): void
+    {
+        // TIGER-578: an agent asks "is the holding page up?" with a read, no token, no page scrape.
+        $res = $this->call('get', []);
+        $this->assertSame(1, $res->result, $this->messages($res));
+        $this->assertTrue($res->data['active']);
+        $this->assertTrue($res->data['showing'], 'on, and no home page yet: visitors see it');
+        $this->assertFalse($res->data['live_site_ready']);
+        $this->assertSame(Content::DEFAULT_HEADING, $res->data['heading']);
+
+        $this->assertSame(1, $this->call('setActive', ['_csrf' => $this->token(), 'on' => '0'])->result);
+        Content::resetCache();
+        $res = $this->call('get', []);
+        $this->assertFalse($res->data['active']);
+        $this->assertFalse($res->data['showing'], 'switched off: visitors see the site');
+    }
+
+    public function testGetIsRefusedBelowAdmin(): void
+    {
+        $this->login(self::ORG, 'user-y', 'user');
+        $res = $this->call('get', []);
+        $this->assertSame(0, $res->result);
+        $this->assertStringContainsString('core.api.error.not_allowed', $this->messages($res));
+        $this->assertNull($res->data);
+    }
+
     public function testEveryOperationDeclaresItsInput(): void
     {
         $this->assertSame([], (new \Tiger_OpenApi_Generator())->untyped([Settings::class]));
