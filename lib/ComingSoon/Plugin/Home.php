@@ -13,8 +13,9 @@
  *   - GUESTS see the holding page for every public GET, not just '/'. A front-controller plugin (not a
  *     route) so it wins deterministically over CMS/theme dispatch and covers pages that don't exist yet.
  *   - A short allowlist always passes, even for a guest: the auth paths (a client must be able to log
- *     IN from behind the wall — /login, /logout, /lockscreen), the machine surface (/api), the admin,
- *     this module's own screens, and anything that resolves to a static asset. Finding the login is
+ *     IN from behind the wall — /login, /logout, /lockscreen), the machine surface (/api, /.well-known),
+ *     the admin, this module's own screens, and any request for a file (robots.txt, llms.txt,
+ *     sitemap.xml, a static asset). Finding the login is
  *     the operator's job, not ours — this is a holding page, not an access-control product.
  *
  * Turning the page off is an org-scoped config flag (comingsoon.active=0, the admin "Go live"), and it
@@ -27,8 +28,12 @@
  */
 class Comingsoon_Plugin_Home extends Zend_Controller_Plugin_Abstract
 {
-    /** Leading path segments that always pass, even for a guest. */
-    private const PASS = ['login', 'logout', 'lockscreen', 'auth', 'api', 'admin', 'comingsoon'];
+    /**
+     * Leading path segments that always pass, even for a guest. `.well-known` (TIGER-576): a request for a
+     * well-known resource (the RFC 9727 api-catalog, security.txt, ACME challenges …) asks for a specific
+     * machine file, never a page view — an agent asking for one must get it, not the holding page.
+     */
+    private const PASS = ['login', 'logout', 'lockscreen', 'auth', 'api', 'admin', 'comingsoon', '.well-known'];
 
     public function preDispatch(Zend_Controller_Request_Abstract $request)
     {
